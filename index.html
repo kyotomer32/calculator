@@ -1011,4 +1011,35 @@ lock=function(){closeSelectionMenu();closeV33Context();closeMedia();v33OriginalL
 // Clicking the existing history line opens the full calculation history.
 
 </script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js")}</script></body></html>
+<script>
+/* GitHub Pagesで古いHTMLが残る原因になりやすいService Workerを解除する */
+(async () => {
+  try {
+    if ("serviceWorker" in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      const pagePath = location.pathname.endsWith("/")
+        ? location.pathname
+        : location.pathname.slice(0, location.pathname.lastIndexOf("/") + 1);
+
+      await Promise.all(registrations
+        .filter(registration => {
+          try {
+            const scopePath = new URL(registration.scope).pathname;
+            return scopePath === pagePath || pagePath.startsWith(scopePath) || scopePath.startsWith(pagePath);
+          } catch {
+            return false;
+          }
+        })
+        .map(registration => registration.unregister()));
+    }
+
+    /* Cache Storageに残った古いページ用キャッシュを削除 */
+    if ("caches" in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(cacheNames.map(name => caches.delete(name)));
+    }
+  } catch (error) {
+    console.warn("キャッシュの解除に失敗しました:", error);
+  }
+})();
+</script></body></html>
